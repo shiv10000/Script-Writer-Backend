@@ -99,7 +99,6 @@ public class UserController {
         return ResponseEntity.ok(new LoginResponse(token,refreshToken.getToken(), "Bearer"));
     }
 
-
     @DeleteMapping("/user/{id}")
     public ResponseEntity<UserResponse> deleteUser(@PathVariable Long id) {
 

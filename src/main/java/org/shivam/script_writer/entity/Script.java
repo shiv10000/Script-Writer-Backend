@@ -19,11 +19,8 @@ public class Script {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private String title;
-
     private String description;
-
     private LocalDateTime createdAt;
     private LocalDate videoShootDay;
 
@@ -35,5 +32,14 @@ public class Script {
     @JoinColumn(name = "category_id",nullable = false)
     private ScriptCategory category;
 
-
+    public Script(String title, String description, LocalDate localDate, User user, ScriptCategory scriptCategory) {
+        this.title = title;
+        this.description = description;
+        this.createdAt = LocalDateTime.now();
+        this.videoShootDay = localDate;
+        this.user = user;
+        this.category = scriptCategory;
+    }
 }
+
+

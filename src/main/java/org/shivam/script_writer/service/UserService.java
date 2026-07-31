@@ -1,5 +1,6 @@
 package org.shivam.script_writer.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.shivam.script_writer.dto.UserRequest;
 import org.shivam.script_writer.dto.UserResponse;
 import org.shivam.script_writer.entity.User;
@@ -10,6 +11,7 @@ import org.shivam.script_writer.util.AccountStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -52,6 +54,13 @@ public class UserService {
                 savedUser.getUserCategory().getId()
         );
     }
+
+    public User getCurrentUser(Jwt jwt) {
+        String email = jwt.getSubject();
+        return userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+    }
+
     public UserResponse deleteUser(Long userId){
         User existingUser = userRepository.findById(userId).orElseThrow(() -> new RuntimeException("Not found user"));
         userRepository.delete(existingUser);

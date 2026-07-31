@@ -50,8 +50,6 @@ public class User {
         this.userCategory = userCategory;
     }
 
-
-
     public static User createGoogleUser(
             String username,
             String email,
@@ -59,7 +57,6 @@ public class User {
             UserCategory userCategory
     ) {
         User user = new User();
-
         user.setName(username);
         user.setEmail(email);
         user.setGoogleSubject(googleSubject);
