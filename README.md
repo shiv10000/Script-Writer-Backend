@@ -2,7 +2,7 @@
 
 # Script Writer Backend
 
-### Secure REST API foundation for planning, organizing, and managing video scripts
+### A Spring Boot REST API for planning video scripts and shoot dates
 
 [![Java](https://img.shields.io/badge/Java-25-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -14,49 +14,21 @@
 [![GitHub forks](https://img.shields.io/github/forks/shiv10000/Script-Writer-Backend?style=flat-square&logo=github&label=Forks)](https://github.com/shiv10000/Script-Writer-Backend/network/members)
 [![GitHub issues](https://img.shields.io/github/issues/shiv10000/Script-Writer-Backend?style=flat-square&logo=github&label=Issues)](https://github.com/shiv10000/Script-Writer-Backend/issues)
 
-**Backend only · Stateless authentication · Work in progress**
+**[Watch the demo on YouTube](https://www.youtube.com/watch?v=n1zKZFb8vNk) · [Live API on AWS Lightsail](https://15-252-119-238.sslip.io) · [API reference](#api-reference)**
 
 </div>
 
 ---
 
-## About the project
+## What you can do
 
-Script Writer Backend is a Spring Boot REST API for a script-planning platform. It provides a secure foundation for user accounts, role-based authorization, persistent refresh tokens, user categories, scripts, script categories, and creator profiles.
+Script Writer helps creators plan video shoots. Each script belongs to its author and includes a title, description, category, and optional shoot date.
 
-The project is currently focused entirely on backend development. Authentication and the core user-security workflow are implemented, while several script-management features are represented in the data model and are still awaiting API and service implementations.
-
-> [!IMPORTANT]
-> This repository is under active development. The implemented and planned capabilities are separated below so the documentation does not promise unfinished behavior.
-
-## Current capabilities
-
-### Implemented
-
-- User registration and username/password login
-- BCrypt password hashing with strength `12`
-- Stateless Spring Security configuration
-- HS256-signed JWT access tokens
-- Database-backed refresh tokens with configurable expiration
-- Access-token renewal and refresh-token revocation on logout
-- `USER` and `ADMIN` authority-based access control
-- Optional, environment-driven initial admin bootstrap
-- Authenticated user CRUD operations
-- Authenticated user-category CRUD operations
-- Admin-only user promotion endpoint
-- Centralized JSON error responses
-- Request and service-performance logging
-- PostgreSQL persistence through Spring Data JPA
-- Environment-based secret and database configuration
-- Redis-backed, time-limited email verification codes
-- Google OpenID Connect sign-in with verified-email validation
-
-### Modeled but not yet exposed through APIs
-
-- Script creation and management
-- Script-category management
-- User-profile management
-- Script scheduling through `videoShootDay`
+- **Plan a video.** Create a script, list your scripts, or retrieve one by ID.
+- **Manage drafts.** Delete one script or a batch. The API checks ownership of every selected script before deleting the batch.
+- **Verify an account.** Enter a six-digit code sent by email. Redis stores the code for five minutes.
+- **Manage sessions.** Sign in with an email and password, renew a JWT access token, or revoke a refresh token on logout.
+- **Manage accounts.** Create and edit user categories. Administrators can promote a user to `ADMIN`.
 
 ## Tech stack
 
@@ -208,6 +180,7 @@ sequenceDiagram
 | --- | --- |
 | `/user/register` | Public |
 | `/user/login` | Public |
+| `/user/verify` | Public, requires the email address and verification code |
 | `/user/refresh` | Public, requires a valid refresh token in the body |
 | `/user/logout` | Public, revokes the supplied refresh token |
 | `/oauth2/authorization/google` | Public, starts Google sign-in |
@@ -224,22 +197,36 @@ Authorization: Bearer <access-token>
 
 ## API reference
 
-Base URL during local development:
+| Environment | Base URL |
+| --- | --- |
+| AWS Lightsail | [https://15-252-119-238.sslip.io](https://15-252-119-238.sslip.io) |
+| Local development | `http://localhost:8080` |
 
-```text
-http://localhost:8080
-```
+Use the base URL in Postman with one of the routes below. A request to `GET /script` without a valid bearer token returns `401 Unauthorized`.
 
 ### Authentication
 
 | Method | Endpoint | Description | Access |
 | --- | --- | --- | --- |
 | `POST` | `/user/register` | Register a user with the default `USER` authority | Public |
-| `POST` | `/user/login` | Authenticate and receive access and refresh tokens | Public |
+| `POST` | `/user/verify` | Verify the email code and receive access and refresh tokens | Public |
+| `POST` | `/user/login` | Sign in or request a fresh code for an unverified account | Public |
 | `POST` | `/user/refresh` | Exchange a valid refresh token for a new access token | Public |
 | `POST` | `/user/logout` | Revoke a refresh token | Public |
 | `GET` | `/oauth2/authorization/google` | Start Google OpenID Connect sign-in | Public |
 | `GET` | `/oauth/profile` | Return the signed-in Google profile | Google OIDC session |
+
+### Scripts
+
+These routes require a JWT access token. When creating a script, use an existing script category ID in `categoryId`. User categories are separate.
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/script` | Create a script for the signed-in user |
+| `GET` | `/script` | List the signed-in user's scripts |
+| `GET` | `/script/{id}` | Retrieve one of your scripts |
+| `DELETE` | `/script/{id}` | Delete one of your scripts |
+| `DELETE` | `/script` | Delete your scripts by sending a JSON array of IDs |
 
 ### Users
 
@@ -313,7 +300,7 @@ curl http://localhost:8080/user/user \
 
 ## Redis email verification
 
-Redis stores the six-digit verification code created when a user registers or tries to log in with an unverified account. Codes are keyed by email address, expire after 3,000 seconds (50 minutes), and are deleted after successful verification.
+Redis stores the six-digit verification code created when a user registers or tries to log in with an unverified account. Codes are keyed by email address, expire after 300 seconds (5 minutes), and are deleted after successful verification.
 
 Redis is configured with `REDIS_HOST` and `REDIS_PORT` (defaulting to `localhost:6379`). Start Redis before running the API; for example, with Docker:
 
@@ -477,26 +464,6 @@ The current context test starts the Spring application, so it requires valid env
 | `REDIS_PORT` | No | `6379` | Redis port for email-verification codes |
 | `GOOGLE_CLIENT_ID` | For Google sign-in | — | Google OAuth 2.0 client ID |
 | `GOOGLE_CLIENT_SECRET` | For Google sign-in | — | Google OAuth 2.0 client secret |
-
-## Roadmap
-
-- [x] JWT access-token authentication
-- [x] Persistent refresh-token workflow
-- [x] BCrypt password protection
-- [x] Role-based admin authorization
-- [x] Environment-based secrets
-- [x] User and user-category operations
-- [x] Redis-backed email verification codes
-- [x] Google OpenID Connect sign-in
-- [ ] Script CRUD endpoints and service layer
-- [ ] Script-category endpoints and service layer
-- [ ] User-profile endpoints and service layer
-- [ ] Request validation with consistent field-level errors
-- [ ] Refresh-token rotation and secure HttpOnly cookie support
-- [ ] OpenAPI / Swagger documentation
-- [ ] Database migrations with Flyway or Liquibase
-- [ ] Unit and integration test coverage
-- [ ] Docker and CI pipeline
 
 ## Contributing
 
